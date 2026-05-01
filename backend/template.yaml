@@ -1,0 +1,169 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Music MVP - Phase 2 Backend
+
+Globals:
+  Function:
+    Timeout: 10
+    Runtime: nodejs20.x
+    MemorySize: 256
+    Environment:
+      Variables:
+        TRACKS_TABLE: !Ref TracksTable
+        FAVORITES_TABLE: !Ref FavoritesTable
+        PLAYLISTS_TABLE: !Ref PlaylistsTable
+        PLAYLIST_TRACKS_TABLE: !Ref PlaylistTracksTable
+        MEDIA_DOMAIN: d372t04kg9s4yq.cloudfront.net
+        CF_KEY_PAIR_ID: K2OEU1XOBXFV5L
+        CF_PRIVATE_KEY_PARAM: /music-mvp/cloudfront-private-key
+        MEDIA_BUCKET: vincentchan-music-media
+
+Resources:
+  # ---------- API ----------
+  MusicApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: prod
+      CorsConfiguration:
+        AllowOrigins:
+          - "https://music.vincentchan.uk"
+          - "https://dy4740udhqhv.cloudfront.net"
+          - "http://localhost:5173"
+        AllowMethods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
+        AllowHeaders:
+          - Authorization
+          - Content-Type
+      Auth:
+        Authorizers:
+          CognitoAuthorizer:
+            AuthorizationScopes:
+              - openid
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_HnN3BOH4x
+              audience:
+                - 19ebh6rgpuehd5uloac36m1vqp
+        DefaultAuthorizer: CognitoAuthorizer
+
+  # ---------- Lambda ----------
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: index.handler
+      Architectures:
+        - x86_64
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TracksTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FavoritesTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PlaylistsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PlaylistTracksTable
+        - SSMParameterReadPolicy:
+            ParameterName: music-mvp/cloudfront-private-key
+        - S3CrudPolicy:
+            BucketName: vincentchan-music-media
+      Events:
+        GetRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref MusicApi
+            Path: /{proxy+}
+            Method: GET
+        PostRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref MusicApi
+            Path: /{proxy+}
+            Method: POST
+        PutRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref MusicApi
+            Path: /{proxy+}
+            Method: PUT
+        DeleteRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref MusicApi
+            Path: /{proxy+}
+            Method: DELETE
+
+  # ---------- DynamoDB Tables ----------
+  TracksTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: music-tracks
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+  FavoritesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: music-favorites
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: trackId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+        - AttributeName: trackId
+          KeyType: RANGE
+
+  PlaylistsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: music-playlists
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: userId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: userId-index
+          KeySchema:
+            - AttributeName: userId
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  PlaylistTracksTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: music-playlist-tracks
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: playlistId
+          AttributeType: S
+        - AttributeName: trackId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: playlistId
+          KeyType: HASH
+        - AttributeName: trackId
+          KeyType: RANGE
+
+Outputs:
+  ApiUrl:
+    Description: API Gateway endpoint URL
+    Value: !Sub "https://${MusicApi}.execute-api.${AWS::Region}.amazonaws.com/prod"

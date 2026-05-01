@@ -1,0 +1,38 @@
+{
+  "CallerReference": "music-mvp-media-1",
+  "Comment": "Music MVP private media",
+  "Enabled": true,
+  "Origins": {
+    "Quantity": 1,
+    "Items": [
+      {
+        "Id": "media-s3",
+        "DomainName": "vincentchan-music-media.s3.eu-west-2.amazonaws.com",
+        "S3OriginConfig": {
+          "OriginAccessIdentity": ""
+        },
+        "OriginAccessControlId": ""
+      }
+    ]
+  },
+  "DefaultCacheBehavior": {
+    "TargetOriginId": "media-s3",
+    "ViewerProtocolPolicy": "redirect-to-https",
+    "AllowedMethods": {
+      "Quantity": 2,
+      "Items": ["GET", "HEAD"],
+      "CachedMethods": {
+        "Quantity": 2,
+        "Items": ["GET", "HEAD"]
+      }
+    },
+    "CachePolicyId": "658327ea-f89d-4fab-a63d-7e88639e58f6",
+    "TrustedKeyGroups": {
+      "Enabled": true,
+      "Quantity": 1,
+      "Items": ["580c5a3a-9ce5-4039-96e4-0e89490c6fee"]
+    },
+    "Compress": true
+  },
+  "PriceClass": "PriceClass_100"
+}

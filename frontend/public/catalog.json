@@ -1,0 +1,16 @@
+[
+  {
+    "id": "track-1",
+    "title": "Sample Track 1",
+    "artist": "Test Artist",
+    "coverUrl": "/covers/track-1.jpg",
+    "audioUrl": "/audio/AqRXiQkyxvI.mp3"
+  },
+  {
+    "id": "track-2",
+    "title": "Sample Track 2",
+    "artist": "Test Artist 2",
+    "coverUrl": "/covers/track-2.jpg",
+    "audioUrl": "/audio/gNi_6U5Pm_o.mp3"
+  }
+]

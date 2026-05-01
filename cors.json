@@ -1,0 +1,15 @@
+{
+  "CORSRules": [
+    {
+      "AllowedHeaders": ["*"],
+      "AllowedMethods": ["PUT"],
+      "AllowedOrigins": [
+        "https://music.vincentchan.uk",
+        "https://dy4740udhqhv.cloudfront.net",
+        "http://localhost:5173"
+      ],
+      "ExposeHeaders": [],
+      "MaxAgeSeconds": 3600
+    }
+  ]
+}
